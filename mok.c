@@ -6,6 +6,22 @@
 
 #include "shim.h"
 
+#if !defined(HAVE_ASCII_SPRINT)
+static UINTN
+ascii_sprint(CHAR8 *buf, UINTN size, const CHAR8 *fmt, ...)
+{
+	VA_LIST args;
+	UINTN rc;
+
+	VA_START(args, fmt);
+	rc = AsciiVSPrint(buf, size, fmt, args);
+	VA_END(args);
+
+	return rc;
+}
+#define AsciiSPrint ascii_sprint
+#endif
+
 #define EFI_MAJOR_VERSION(tablep) ((UINT16)((((tablep)->Hdr.Revision) >> 16) & 0xfffful))
 #define EFI_MINOR_VERSION(tablep) ((UINT16)(((tablep)->Hdr.Revision) & 0xfffful))
 

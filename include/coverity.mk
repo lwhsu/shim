@@ -17,12 +17,10 @@ cov-clean :
 	@rm -vf $(NAME)-coverity-*.tar.*
 	@if [ -d cov-int ]; then rm -rf cov-int && echo "removed 'cov-int'"; fi
 
-cov-file : | $(COV_FILE)
+cov-file : cov-int
+	tar caf $(COV_FILE) cov-int
 
-$(COV_FILE) : | cov-int
-	tar caf $@ cov-int
-
-cov-upload : | cov-file
+cov-upload : cov-file
 	@if [ -n "$(COV_URL)" ] &&					\
 	    [ -n "$(COV_TOKEN)" ] &&					\
 	    [ -n "$(COV_EMAIL)" ] ;					\
@@ -33,29 +31,29 @@ cov-upload : | cov-file
 		echo Coverity output is in $(COV_FILE) ;		\
 	fi
 
-cov-build-unchecked-cryptlib :  | clean-cryptlib-objs
+cov-build-unchecked-cryptlib : clean-cryptlib-objs
 cov-build-unchecked-cryptlib : Cryptlib/libcryptlib.a
 
-cov-build-unchecked-openssl : | clean-openssl-objs
+cov-build-unchecked-openssl : clean-openssl-objs
 cov-build-unchecked-openssl : Cryptlib/OpenSSL/libopenssl.a
 
 cov-build-all : CCACHE_DISABLE=1
-cov-build-all : | clean clean-shim-objs clean-cryptlib-objs clean-openssl-objs
+cov-build-all : clean clean-shim-objs clean-cryptlib-objs clean-openssl-objs
 	+cov-build --dir cov-int $(MAKE) $(MAKEARGS) CCACHE_DISABLE=1 all
 
-coverity-no-openssl : | cov-test
+coverity-no-openssl : cov-test
 coverity-no-openssl : clean-shim-objs clean-cryptlib-objs cov-build-unchecked-openssl cov-build-all cov-file cov-upload
 
-coverity-no-cryptlib : | cov-test
+coverity-no-cryptlib : cov-test
 coverity-no-cryptlib : clean-shim-objs cov-build-unchecked-openssl cov-build-unchecked-cryptlib cov-build-all cov-file cov-upload
 
-coverity : | cov-test
+coverity : cov-test
 coverity : coverity-no-openssl cov-file cov-upload
 
-coverity-all : | cov-test
+coverity-all : cov-test
 coverity-all : clean cov-build-all cov-file cov-upload
 
-clean : | cov-clean
+clean : cov-clean
 
 COV_BUILD ?= $(shell x=$$(which --skip-alias --skip-functions cov-build 2>/dev/null) ; [ -n "$$x" ] && echo "$$x")
 
